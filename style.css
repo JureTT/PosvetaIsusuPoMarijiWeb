@@ -158,3 +158,9 @@ h1.btitle{font-size:32px;line-height:1.02;font-weight:600;margin:8px 0 0;color:v
 .daylist button.link{position:relative}
 .daylist button.link{padding-left:32px}
 .daylist button.link.partrow{padding-left:4px}
+
+/* "Označi kao završeno": outline that fills, label and a small flame, as in the app */
+button.done{background:transparent;border:1.5px solid var(--primary);color:var(--primary);border-radius:12px;transition:background-color .35s,color .35s}
+button.done.primary{background:var(--primary);color:var(--onprimary)}
+button.done:after{content:"";display:block;flex:0 0 auto;width:17px;height:22.5px;max-width:0;margin-left:0;opacity:0;transform:scale(.4);background:var(--onprimary);-webkit-mask:url(icons/flame-mid.png) center/100% 100% no-repeat;mask:url(icons/flame-mid.png) center/100% 100% no-repeat;transition:max-width .35s,margin-left .35s,opacity .35s,transform .35s}
+button.done.primary:after{max-width:17px;margin-left:8px;opacity:1;transform:scale(1)}

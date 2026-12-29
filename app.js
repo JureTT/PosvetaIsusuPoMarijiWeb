@@ -717,7 +717,7 @@ function renderEntry(i, part, toReading, q, hit) {
     <div class="body jok pg">${bodyHtml(src, part ? 'page' : 'day')}</div>
     ${part ? '' : `<div class="sec" style="margin-top:20px">MOJE BILJEŠKE</div>
     <textarea id="note" placeholder="Zapišite svoje misli uz današnju duhovnu vježbu">${esc(store.get('note_' + i, ''))}</textarea>
-    <button class="block done${isDone(i) ? ' primary' : ''}" data-act="done" data-i="${i}">${isDone(i) ? '✓ Završeno' : 'Označi kao završeno'}</button>`}
+    <button class="block done${isDone(i) ? ' primary' : ''}" data-act="done" data-i="${i}">${isDone(i) ? 'Završeno' : 'Označi kao završeno'}</button>`}
     <div class="row"><button data-go="${prev ? entryHash(prev) : '#/'}" ${prev ? '' : 'disabled'}>‹ Prethodni</button><button data-go="${next ? entryHash(next) : '#/'}" ${next ? '' : 'disabled'}>Sljedeći ›</button></div>
     <div class="row"><button data-go="#/">Naslovnica</button><button data-go="#/days">Svi dani</button></div>`;
   TTS.load(PAGE.key, src);
@@ -866,7 +866,8 @@ document.addEventListener('click', e => {
     case 'sclose': { clearMarks(); document.getElementById('sbar').hidden = true; break; }
     case 'done': {
       const i = parseInt(el.dataset.i, 10), v = !isDone(i); setDone(i, v);
-      el.textContent = v ? '✓ Završeno' : 'Označi kao završeno'; el.classList.toggle('primary', v);
+      clearTimeout(el._t); el.classList.toggle('primary', v);
+      if (v) el.textContent = 'Završeno'; else el._t = setTimeout(() => { el.textContent = 'Označi kao završeno'; }, 350);
       if (v && i === total() - 1) {
         const wantsRenewal = !store.get('renAsked', false) && !store.get('renOn', false);
         store.set('renAsked', true);
