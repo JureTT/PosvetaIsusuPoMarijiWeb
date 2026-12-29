@@ -693,6 +693,7 @@ function fillDays(q) {
 }
 
 /* ---------- day and part pages ---------- */
+const bandHtml = (kicker, title, big) => `<div class="band2${big ? ' big' : ''}"><div class="band-bg"></div><div class="b2-flame flame"></div><div class="b2-text"><div class="b2-kick">${esc(kicker)}</div><h1 class="b2-title">${esc(title)}</h1></div></div>`;
 const entryIdx = (day, part) => ENT.findIndex(e => e.day === day && e.part === part);
 const entryHash = e => '#/' + (e.part ? 'part' : 'day') + '/' + e.day;
 function renderEntry(i, part, toReading, q, hit) {
@@ -706,11 +707,10 @@ function renderEntry(i, part, toReading, q, hit) {
   const pbox = prayers.length ? `<div class="box"><div class="muted">Molitve za danas:</div>${prayers.map(p => `<button class="link" data-go="#/page/prayer/${esc(p.id)}?day=${i}">› ${esc(p.title)}</button>`).join('')}</div>` : '';
   const prev = ENT[k - 1], next = ENT[k + 1];
   app().innerHTML = `
+    ${bandHtml(part ? 'Dio posvete' : `Dan ${i + 1} od ${total()}${dateTxt}${isToday ? ' · danas' : ''}`, !part && i === total() - 1 ? 'Dan posvete' : title, !part && i === total() - 1)}
     <div class="top"><button data-act="back">‹ Natrag</button><button data-act="psearch" aria-label="Traži u tekstu">Traži</button></div>
     <div class="sbar" id="sbar" hidden><input type="search" id="sfield" placeholder="Traži u tekstu" autocomplete="off" autocapitalize="off"><span id="scount" class="muted"></span>
       <button data-act="sprev" aria-label="Prethodni">▲</button><button data-act="snext" aria-label="Sljedeći">▼</button><button data-act="sclose" aria-label="Zatvori">✕</button></div>
-    <div class="muted">${part ? 'Dio posvete' : `Dan ${i + 1} od ${total()}${dateTxt}${isToday ? ' · danas' : ''}`}</div>
-    <h2 class="day">${esc(title)}</h2>
     ${pbox}
     <div class="box">${ttsHtml()}</div>
     ${part ? '' : tocHtml(paragraphs(src))}
@@ -753,8 +753,8 @@ function renderPage(kind, id, dayCtx) {
   if (!page) { location.hash = '#/'; return; }
   PAGE = {key: 'page:' + kind + ':' + id, text: page.text, audio: kind === 'intro' ? introAudio(id) : null, title: page.title};
   app().innerHTML = `
+    ${bandHtml(kind === 'intro' ? 'Uvod' : 'Molitva', page.title, false)}
     <div class="top"><button data-act="back">‹ Natrag</button></div>
-    <h2 class="day">${esc(page.title)}</h2>
     <div class="box">${ttsHtml()}</div>
     <div class="body pg${kind === 'intro' ? ' jok' : ''}">${bodyHtml(page.text, 'page')}</div>
     ${navHtml(kind, id, dayCtx)}`;
