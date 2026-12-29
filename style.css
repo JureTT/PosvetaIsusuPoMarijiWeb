@@ -18,11 +18,11 @@ button:disabled{opacity:.45;cursor:default}
 .link{background:none;border:0;color:var(--primary);min-height:44px;justify-content:flex-start;padding:0 4px;width:100%;text-align:left;font-weight:500}
 .box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px 14px;margin:14px 0}
 .box .sec{margin-top:4px}
-.flrow{display:flex;margin-top:14px;padding-bottom:12px}
+.flrow{display:flex;margin-top:14px;padding:0 5px 12px}
 .fl{flex:1;height:24px;position:relative;display:block;min-width:0}
 .fl:before{content:"";position:absolute;left:50%;top:50%;width:min(13px,112%);aspect-ratio:272/358;transform:translate(-50%,-50%);-webkit-mask:url(icons/flame-mid.png) center/100% 100% no-repeat;mask:url(icons/flame-mid.png) center/100% 100% no-repeat;background:var(--border)}
 .fl.on:before{background:var(--primary)}
-.cr{position:absolute;left:50%;bottom:-10px;width:9px;height:12px;margin-left:-4.5px;background:linear-gradient(var(--primary),var(--primary)) center/1.5px 100% no-repeat,linear-gradient(var(--primary),var(--primary)) 0 32%/100% 1.5px no-repeat}
+.cr{position:absolute;left:50%;bottom:-8px;width:7px;height:10px;margin-left:-3.5px;background:linear-gradient(var(--primary),var(--primary)) center/1.5px 100% no-repeat,linear-gradient(var(--primary),var(--primary)) 0 32%/100% 1.5px no-repeat}
 .mini{display:inline-block;flex:0 0 auto;width:14px;height:19px;position:relative}
 .fl.mini:before{width:100%}
 .legend .fl.mini{height:19px}
