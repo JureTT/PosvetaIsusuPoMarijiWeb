@@ -654,13 +654,14 @@ function renderDays() {
 }
 function dayListHtml() {
   const t = todayIndex(), inS = inSeries(), ds = doneSet();
-  const dot = i => ds.has(i) ? '<span class="fl on mini"></span>' : (inS && i === t ? '<span class="fl mini"><i class="cr"></i></span>' : '<span class="mini"></span>');
+  const dot = i => ds.has(i) ? '<span class="fl on mini"></span>' : '<span class="mini"></span>';
+  const xr = i => inS && i === t ? '<span class="xr" aria-label="danas"></span>' : '';
   let rows = '';
   DAYS.forEach((d, i) => {
     if (d.part != null) rows += `<button class="link partrow" data-go="#/part/${i}"><span>${esc(d.partTitle)}</span></button>`;
-    rows += `<button class="link" data-go="#/day/${i}"><span>${i + 1}. ${esc(d.title)}</span>${dot(i)}</button>`;
+    rows += `<button class="link${inS && i === t ? ' today' : ''}" data-go="#/day/${i}">${xr(i)}<span>${i + 1}. ${esc(d.title)}</span>${dot(i)}</button>`;
   });
-  return `<div class="legend muted"><span class="fl mini"><i class="cr"></i></span> danas &nbsp; <span class="fl on mini"></span> završeno</div><div class="box daylist">${rows}</div>`;
+  return `<div class="legend muted"><span class="xr in"></span> danas &nbsp; <span class="fl on mini"></span> završeno</div><div class="box daylist">${rows}</div>`;
 }
 function searchAll(q) {
   const res = [];

@@ -152,3 +152,9 @@ h1.btitle{font-size:32px;line-height:1.02;font-weight:600;margin:8px 0 0;color:v
 .sp-sub{font-size:14px;color:var(--sec);margin-top:22px}
 .splash-on #app{visibility:hidden}
 .splash-on #app.app-in{visibility:visible}
+
+.xr{position:absolute;left:12px;top:50%;width:9px;height:13px;margin-top:-6.5px;background:linear-gradient(var(--primary),var(--primary)) center/1.5px 100% no-repeat,linear-gradient(var(--primary),var(--primary)) 0 32%/100% 1.5px no-repeat}
+.xr.in{position:static;display:inline-block;margin:0 2px 0 0;flex:0 0 auto}
+.daylist button.link{position:relative}
+.daylist button.link{padding-left:32px}
+.daylist button.link.partrow{padding-left:4px}
