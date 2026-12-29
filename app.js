@@ -631,6 +631,8 @@ function renderHome() {
       <button data-act="font-face" style="margin-left:12px">${esc(fontOf()[1])}</button></div>
     <label class="row sw-row" style="align-items:center;margin-top:14px"><span style="flex:1">Obostrano poravnanje teksta</span>
       <span class="switch"><input type="checkbox" id="swJustify" ${store.get('justify', false) ? 'checked' : ''}><i></i></span></label>
+    <label class="row sw-row" style="align-items:center;margin-top:10px"><span style="flex:1">Tipke za listanje</span>
+      <span class="switch"><input type="checkbox" id="swNav" ${navOn() ? 'checked' : ''}><i></i></span></label>
     <div class="box"><div class="sec">UVOD</div>${links(INTRO, 'intro')}</div>
     <div class="box"><div class="sec">MOLITVE</div>${links(PRAYERS, 'prayer')}</div>
     <div class="box"><div class="sec">PODSJETNIK</div>
@@ -643,14 +645,98 @@ function renderHome() {
     <div class="row" style="margin-top:14px"><button data-act="share-notes">Podijeli bilješke</button><button data-act="reset">Započni iznova</button></div>`;
 }
 
+
+/* ---------- floating scroll buttons ("Tipke za listanje"), as in the app ---------- */
+const navOn = () => store.get('navOn', true);
+let NAV = null;
+const NAVSVG = {
+  updown: 'M6,10 L12,4 L18,10 M6,14 L12,20 L18,14',
+  close: 'M6,6 L18,18 M18,6 L6,18',
+  search: 'M10.5,3.8 A6.7,6.7 0 1 0 10.5,17.2 A6.7,6.7 0 1 0 10.5,3.8 Z M15.4,15.4 L20.4,20.4',
+  top: 'M4,3.5 L20,3.5 M5,16 L12,9 L19,16',
+  up: 'M4,16 L12,8 L20,16',
+  down: 'M4,8 L12,16 L20,8',
+  bottom: 'M4,20.5 L20,20.5 M5,8 L12,15 L19,8'
+};
+const navIcon = (k, w) => `<svg viewBox="0 0 24 24" width="${w || 24}" height="${w || 24}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${NAVSVG[k]}"/></svg>`;
+function unmountNav() {
+  if (NAV) { NAV.off(); NAV = null; }
+  const e = document.getElementById('fnav'); if (e) e.remove();
+}
+function mountNav(onSearch) {
+  unmountNav();
+  if (!navOn()) return;
+  const el = document.createElement('div'); el.id = 'fnav'; el.className = 'fnav';
+  el.innerHTML = `<button class="fn-tab" data-n="open" aria-label="Tipke za listanje">${navIcon('updown', 16)}</button>
+    <div class="fn-bar" hidden>
+      <button class="fn-b circ" data-n="close" aria-label="Zatvori">${navIcon('close')}</button>
+      ${onSearch ? `<button class="fn-b" data-n="search" aria-label="Traži">${navIcon('search')}</button>` : ''}
+      <button class="fn-b" data-n="top" aria-label="Na vrh">${navIcon('top')}</button>
+      <button class="fn-b" data-n="up" aria-label="Stranica gore">${navIcon('up')}</button>
+      <button class="fn-b" data-n="down" aria-label="Stranica dolje">${navIcon('down')}</button>
+      <button class="fn-b" data-n="bottom" aria-label="Na dno">${navIcon('bottom')}</button>
+    </div>`;
+  document.body.appendChild(el);
+  const tab = el.querySelector('.fn-tab'), bar = el.querySelector('.fn-bar'), q = k => el.querySelector(`[data-n="${k}"]`);
+  let open = false, want = false, byBtn = false, t1 = 0, t2 = 0;
+  const maxY = () => Math.max(document.documentElement.scrollHeight - window.innerHeight, 0);
+  const step = () => Math.max(window.innerHeight - 72, 120);
+  const upd = () => {
+    el.style.display = maxY() <= 0 ? 'none' : '';
+    if (!open) return;
+    const y = window.scrollY, atTop = y <= 4, atBottom = y >= maxY() - 4;
+    q('top').style.visibility = q('up').style.visibility = atTop ? 'hidden' : '';
+    q('down').style.visibility = q('bottom').style.visibility = atBottom ? 'hidden' : '';
+  };
+  const show = on => { open = on; tab.hidden = on; bar.hidden = !on; upd(); };
+  const restore = () => { byBtn = false; if (want) show(true); };
+  const press = () => { byBtn = true; clearTimeout(t1); t1 = setTimeout(restore, 700); };
+  const onScroll = () => {
+    if (want && !byBtn) { show(false); clearTimeout(t2); t2 = setTimeout(restore, 900); }
+    upd();
+  };
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-n]'); if (!b) return;
+    switch (b.dataset.n) {
+      case 'open': want = true; show(true); break;
+      case 'close': want = false; show(false); break;
+      case 'search': if (onSearch) onSearch(); break;
+      case 'top': press(); window.scrollTo({top: 0, behavior: 'smooth'}); break;
+      case 'bottom': press(); window.scrollTo({top: maxY(), behavior: 'smooth'}); break;
+      case 'up': press(); window.scrollBy({top: -step(), behavior: 'smooth'}); break;
+      case 'down': press(); window.scrollBy({top: step(), behavior: 'smooth'}); break;
+    }
+  });
+  window.addEventListener('scroll', onScroll, {passive: true});
+  window.addEventListener('resize', upd);
+  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(upd) : null; if (ro) ro.observe(document.body);
+  NAV = {
+    openBar() { want = true; show(true); },
+    search(on) { const s = q('search'); if (s) s.classList.toggle('circ', !!on); },
+    off() { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', upd); if (ro) ro.disconnect(); clearTimeout(t1); clearTimeout(t2); }
+  };
+  upd();
+}
+function toggleDaysPanel(force) {
+  const p = document.getElementById('dpanel'); if (!p) return;
+  const on = force === undefined ? p.hidden : force;
+  p.hidden = !on;
+  if (NAV) NAV.search(on);
+  if (on) { const f = document.getElementById('dq'); fillDays(f.value); f.focus(); }
+}
+
 /* ---------- all days ---------- */
 function renderDays() {
-  app().innerHTML = `<div class="top"><button data-act="back">‹ Natrag</button></div><h2 class="day">Svi dani</h2>
-    <input type="search" id="dq" class="dq" placeholder="Traži u svim danima" autocomplete="off" autocapitalize="off" enterkeyhint="search">
-    <div id="dres"></div>`;
+  const nv = navOn();
+  app().innerHTML = `${bandHtml('34 dana', 'Svi dani', false)}<div class="top"><button data-act="back">‹ Natrag</button></div>
+    <div id="dpanel" class="dpanel${nv ? ' float' : ''}" ${nv ? 'hidden' : ''}>
+      <input type="search" id="dq" class="dq" placeholder="Traži u svim danima" autocomplete="off" autocapitalize="off" enterkeyhint="search">
+      <div id="dres"></div></div>
+    <div id="dlist">${dayListHtml()}</div>`;
   const q = store.get('dq', '');
   document.getElementById('dq').value = q;
-  fillDays(q);
+  if (!nv) fillDays(q);
+  mountNav(() => toggleDaysPanel());
 }
 function dayListHtml() {
   const t = todayIndex(), inS = inSeries(), ds = doneSet();
@@ -678,7 +764,9 @@ function searchAll(q) {
 function fillDays(q) {
   const box = document.getElementById('dres');
   if (!box) return;
-  if (q.trim().length < 2) { box.innerHTML = dayListHtml(); return; }
+  const lst = document.getElementById('dlist');
+  if (lst) lst.hidden = !navOn() && q.trim().length >= 2;
+  if (q.trim().length < 2) { box.innerHTML = ''; return; }
   const res = searchAll(q), len = q.length;
   if (!res.length) { box.innerHTML = '<p class="muted">Nema pogodaka.</p>'; return; }
   box.innerHTML = res.map(r => {
@@ -708,7 +796,7 @@ function renderEntry(i, part, toReading, q, hit) {
   const prev = ENT[k - 1], next = ENT[k + 1];
   app().innerHTML = `
     ${bandHtml(part ? 'Dio posvete' : `Dan ${i + 1} od ${total()}${dateTxt}${isToday ? ' · danas' : ''}`, !part && i === total() - 1 ? 'Dan posvete' : title, !part && i === total() - 1)}
-    <div class="top"><button data-act="back">‹ Natrag</button><button data-act="psearch" aria-label="Traži u tekstu">Traži</button></div>
+    <div class="top"><button data-act="back">‹ Natrag</button>${navOn() ? '' : '<button data-act="psearch" aria-label="Traži u tekstu">Traži</button>'}</div>
     <div class="sbar" id="sbar" hidden><input type="search" id="sfield" placeholder="Traži u tekstu" autocomplete="off" autocapitalize="off"><span id="scount" class="muted"></span>
       <button data-act="sprev" aria-label="Prethodni">▲</button><button data-act="snext" aria-label="Sljedeći">▼</button><button data-act="sclose" aria-label="Zatvori">✕</button></div>
     ${pbox}
@@ -723,15 +811,17 @@ function renderEntry(i, part, toReading, q, hit) {
   TTS.load(PAGE.key, src);
   if (PAGE.audio) REC.load(PAGE.key, PAGE.audio);
   updateTtsUi();
+  mountNav(() => { const b = document.getElementById('sbar'); if (b && b.hidden) openSearch('', 0); else closeSearch(); });
   if (q) { openSearch(q, hit); return; }
   const y = store.get('scroll_' + (part ? 'p' : '') + i, 0);
   if (toReading) { const t = document.getElementById('tts'); if (t) window.scrollTo(0, Math.max(t.getBoundingClientRect().top + window.scrollY - 16, 0)); }
   else if (y > 0) window.scrollTo(0, y);
 }
+function closeSearch() { clearMarks(); const b = document.getElementById('sbar'); if (b) b.hidden = true; if (NAV) NAV.search(false); }
 function openSearch(q, hit) {
   const bar = document.getElementById('sbar'), f = document.getElementById('sfield');
   if (!bar) return;
-  bar.hidden = false; f.value = q || '';
+  bar.hidden = false; f.value = q || ''; if (NAV) NAV.search(true);
   const root = document.querySelector('.body');
   markAll(root, f.value);
   if (q) showHit(hit || 0); else { updateCount(); f.focus(); }
@@ -758,6 +848,7 @@ function renderPage(kind, id, dayCtx) {
     <div class="box">${ttsHtml()}</div>
     <div class="body pg${kind === 'intro' ? ' jok' : ''}">${bodyHtml(page.text, 'page')}</div>
     ${navHtml(kind, id, dayCtx)}`;
+  mountNav(null);
   TTS.load('page:' + kind + ':' + id, page.text);
   if (PAGE.audio) REC.load(PAGE.key, PAGE.audio);
   updateTtsUi();
@@ -775,7 +866,7 @@ function saveNote() {
 }
 function route() {
   saveScroll(); saveNote();
-  TTS.stop(); REC.stop(); clearMarks();
+  TTS.stop(); REC.stop(); clearMarks(); unmountNav();
   PAGE = {key: '', text: '', audio: null, title: ''};
   const h = location.hash || '#/';
   currentRoute = h;
@@ -863,7 +954,7 @@ document.addEventListener('click', e => {
     case 'psearch': openSearch('', 0); break;
     case 'sprev': showHit(PS.i - 1); break;
     case 'snext': showHit(PS.i + 1); break;
-    case 'sclose': { clearMarks(); document.getElementById('sbar').hidden = true; break; }
+    case 'sclose': closeSearch(); break;
     case 'done': {
       const i = parseInt(el.dataset.i, 10), v = !isDone(i); setDone(i, v);
       clearTimeout(el._t); el.classList.toggle('primary', v);
@@ -888,6 +979,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const id = e.target && e.target.id;
   if (id === 'swJustify') { store.set('justify', e.target.checked); applyTheme(); return; }
+  if (id === 'swNav') { store.set('navOn', e.target.checked); return; }
   if (id === 'swRem') { toggleDaily(e.target.checked, e.target); return; }
   if (id === 'swRen') { toggleRenewal(e.target.checked, e.target); return; }
   if (id === 'remTime' && /^\d\d:\d\d$/.test(e.target.value)) {
