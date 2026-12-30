@@ -192,3 +192,41 @@ h1.b2-title{font-family:var(--serif);font-size:28px;line-height:.95;font-weight:
 .dpanel.float #dres:empty{display:none}
 .dpanel[hidden]{display:none}
 .fn-tab[hidden]{display:none}
+
+/* ---- v14: details matched to the app ---- */
+#app{padding:20px 24px 48px}
+.band{margin-left:-24px;margin-right:-24px}
+.band2{margin-left:-24px;margin-right:-24px}
+.body p{margin:0 0 1.45em}
+.body .h2,.body .h3{margin:0}
+.body p.fn{margin-bottom:1.2em}
+.body sup.fr{font-size:.75em}
+.box{border-radius:18px;padding:12px 14px;margin:12px 0}
+.toc{padding:0}
+.sec{color:var(--text);letter-spacing:0;font-size:calc(14px*var(--scale))}
+.divider{gap:11px;margin:1.4em 0 1.1em}
+.divider .dv{width:16px;height:22px}
+button.primary.block{border-radius:12px}
+.swatches{grid-template-columns:repeat(6,36px);justify-content:center;gap:8px 12px}
+.sw{width:36px;height:36px;position:relative;border:1px solid var(--border)}
+.sw:after{content:"";position:absolute;right:3px;bottom:3px;width:12px;height:12px;border-radius:50%;background:var(--d);border:1px solid var(--bg)}
+.sw.sel{outline:0;border:3px solid var(--d)}
+.sw.sel:after{right:1px;bottom:1px}
+.switch i{background:var(--border)}
+.switch input:checked+i{background:var(--border)}
+.switch i:before{background:var(--primary)}
+.body ::selection{background:color-mix(in srgb,var(--primary) 33%,transparent)}
+dialog button{background:var(--surface);border:1px solid var(--primary);color:var(--primary);border-radius:12px;min-height:48px}
+dialog button.primary{background:var(--primary);color:var(--onprimary)}
+.dflame{width:24px;height:33px}
+.dmsg{font-size:calc(18px*var(--scale));margin:0 0 14px}
+.fcard{background:var(--bg)!important;border-radius:14px!important}
+.fcard.sel{background:var(--primary)!important;border:1px solid var(--primary)!important;color:var(--onprimary)}
+.fcard.sel small,.fcard.sel .fday small{color:var(--onprimary)}
+.ftxt b{font-family:var(--serif);font-size:1.1em}
+.fday b{font-family:var(--serif);font-size:26px}
+.frow.sel{background:var(--primary)!important;color:var(--onprimary);border:1px solid var(--primary)!important}
+.frow{border-radius:12px;min-height:48px}
+.flist{max-height:44vh}
+.fprev .fh{font-size:21px}.fprev .fs{font-size:17px}
+.dflame.flame{background:var(--primary)}

@@ -4,11 +4,11 @@
 const SCALES = [0.85, 1, 1.15, 1.3, 1.5];
 const SPEEDS = [0.85, 1, 1.2];
 const FEASTS = [
-  [3, 25, '25. ožujka – Navještenje Gospodinovo'],
-  [5, 31, '31. svibnja – Pohod Blažene Djevice Marije'],
-  [8, 15, '15. kolovoza – Uznesenje Blažene Djevice Marije'],
-  [9, 8, '8. rujna – Rođenje Blažene Djevice Marije'],
-  [12, 8, '8. prosinca – Bezgrješno začeće Blažene Djevice Marije']
+  [3, 25, '25. ožujka - Navještenje Gospodinovo'],
+  [5, 31, '31. svibnja - Pohod Blažene Djevice Marije'],
+  [8, 15, '15. kolovoza - Uznesenje Blažene Djevice Marije'],
+  [9, 8, '8. rujna - Rođenje Blažene Djevice Marije'],
+  [12, 8, '8. prosinca - Bezgrješno začeće Blažene Djevice Marije']
 ];
 
 /* ---------- storage ---------- */
@@ -535,7 +535,7 @@ function pickTime() {
 async function pickFont() {
   const row = f => `<button class="frow${f[0] === fontOf()[0] ? ' sel' : ''}" data-f="${f[0]}" style="font-family:${f[2]}">${esc(f[1])}</button>`;
   const f0 = fontOf();
-  await dlg(`<p class="dmsg" style="margin-bottom:6px"><b>Vrsta slova</b></p>
+  await dlg(`<p class="dmsg" style="margin-bottom:6px;color:var(--primary);font-size:22px"><b>Vrsta slova</b></p>
     <div class="fprev" id="fprev" style="font-family:${f0[2]}"><div class="fh">Razmatranje</div><div class="fs">Podnaslov unutar poglavlja</div><div class="fb">Isuse, Mudrosti utjelovljena, tebe želim ljubiti i slijediti. Š č ć ž đ – Š Č Ć Ž Đ.</div><div class="fi">Qui tenet, teneat. – kurziv</div></div>
     <div class="flist" id="flist">${FONTS.map(row).join('')}</div><button data-v="ok" class="primary">Zatvori</button>`,
     d => {
@@ -603,13 +603,13 @@ function renderHome() {
   const n = total(), s = startDay();
   let status, startLabel;
   if (s === null) { status = 'Prije početka pročitajte uvod. Kad ste spremni, pritisnite „Započni posvetu“ (prvi dan je danas) ili niže odaberite datum početka.'; startLabel = 'Započni posvetu'; }
-  else if (begun()) { const i = todayIndex(); status = `Danas: dan ${i + 1} od ${n} – ${DAYS[i].title}`; startLabel = `Nastavi: dan ${i + 1}`; }
+  else if (begun()) { const i = todayIndex(); status = `Danas: dan ${i + 1} od ${n} - ${DAYS[i].title}`; startLabel = `Nastavi: dan ${i + 1}`; }
   else { status = `Posveta počinje ${fmtDate(s)}`; startLabel = 'Otvori: dan 1'; }
   const missed = missedDays(), done = doneCount();
   const prog = s === null ? '' : flamesHtml() + `<div class="muted" style="margin-top:6px">Završeno ${done} od ${n} dana</div>` +
     (missed.length ? `<div style="margin-top:6px;font-size:.92em">Propušteno dana: ${missed.length}. Možete nastaviti od dana ${missed[0] + 1}.</div>` : '');
   const cur = store.get('theme', 'light');
-  const sw = PALETTES.map(p => `<button class="sw ${p.id === cur ? 'sel' : ''}" data-act="theme" data-id="${p.id}" aria-label="${esc(p.name)}" style="background:linear-gradient(135deg,${p.bg} 50%,${p.accent} 50%)"></button>`).join('');
+  const sw = PALETTES.map(p => `<button class="sw ${p.id === cur ? 'sel' : ''}" data-act="theme" data-id="${p.id}" aria-label="${esc(p.name)}" style="background:${p.bg};--d:${p.accent}"></button>`).join('');
   const links = (arr, kind) => arr.map(p => `<button class="link" data-go="#/page/${kind}/${esc(p.id)}">› ${esc(p.title)}</button>`).join('');
   const install = isIOS && !standalone() ? '<div class="hint">Za instalaciju na iPhone: otvorite ovu stranicu u Safariju, dodirnite Dijeli, pa „Dodaj na početni zaslon“.</div>' : '';
   app().innerHTML = `
@@ -626,20 +626,20 @@ function renderHome() {
     <button class="block" data-act="feasts">Početak prema Marijinom blagdanu</button>
     <div class="swatches">${sw}</div>
     <div class="row" style="align-items:center;margin-top:14px"><span style="flex:1">Veličina slova</span>
-      <button data-act="font-" aria-label="Manja slova">A−</button><button data-act="font+" aria-label="Veća slova">A+</button></div>
-    <div class="row" style="align-items:center;margin-top:10px"><span style="flex:0 0 auto">Vrsta slova</span>
-      <button data-act="font-face" style="margin-left:12px">${esc(fontOf()[1])}</button></div>
+      <button style="flex:0 0 96px" data-act="font-" aria-label="Manja slova">A−</button><button style="flex:0 0 96px" data-act="font+" aria-label="Veća slova">A+</button></div>
+    <div class="row" style="align-items:center;margin-top:10px"><span style="flex:1">Vrsta slova</span>
+      <button data-act="font-face" style="max-width:220px;margin-left:12px">${esc(fontOf()[1])}</button></div>
     <label class="row sw-row" style="align-items:center;margin-top:14px"><span style="flex:1">Obostrano poravnanje teksta</span>
       <span class="switch"><input type="checkbox" id="swJustify" ${store.get('justify', false) ? 'checked' : ''}><i></i></span></label>
     <label class="row sw-row" style="align-items:center;margin-top:10px"><span style="flex:1">Tipke za listanje</span>
       <span class="switch"><input type="checkbox" id="swNav" ${navOn() ? 'checked' : ''}><i></i></span></label>
     <div class="box"><div class="sec">UVOD</div>${links(INTRO, 'intro')}</div>
     <div class="box"><div class="sec">MOLITVE</div>${links(PRAYERS, 'prayer')}</div>
-    <div class="box"><div class="sec">PODSJETNIK</div>
+    <div class="sec" style="margin-top:28px">PODSJETNIK</div><div>
       <div class="row sw-row" style="align-items:center"><label style="flex:1" for="swRem">Dnevni podsjetnik (vrijeme)</label>
         <span class="switch"><input type="checkbox" id="swRem" ${store.get('remOn', false) ? 'checked' : ''}><i></i></span>
         <div class="ov" style="flex:0 0 84px"><button class="block" style="margin:0;min-height:40px">${remTime()}</button><input type="time" id="remTime" value="${remTime()}"></div></div>
-      ${s === null ? '' : `<div class="row sw-row" style="align-items:center"><label style="flex:1" for="swRen">Godišnji podsjetnik na obnovu posvete (${fmtShort(s + n - 1)})</label>
+      ${true ? '' : `<div class="row sw-row" style="align-items:center"><label style="flex:1" for="swRen">Godišnji podsjetnik na obnovu posvete (${fmtShort(s + n - 1)})</label>
         <span class="switch"><input type="checkbox" id="swRen" ${store.get('renOn', false) ? 'checked' : ''}><i></i></span></div>`}
     </div>
     <div class="row" style="margin-top:14px"><button data-act="share-notes">Podijeli bilješke</button><button data-act="reset">Započni iznova</button></div>`;
@@ -768,7 +768,7 @@ function fillDays(q) {
   if (lst) lst.hidden = !navOn() && q.trim().length >= 2;
   if (q.trim().length < 2) { box.innerHTML = ''; return; }
   const res = searchAll(q), len = q.length;
-  if (!res.length) { box.innerHTML = '<p class="muted">Nema pogodaka.</p>'; return; }
+  if (!res.length) { box.innerHTML = '<p class="muted">Nema rezultata.</p>'; return; }
   box.innerHTML = res.map(r => {
     const lines = r.hits.slice(0, 3).map((k, j) => {
       const a = Math.max(0, k - 45), b = Math.min(r.pt.length, k + len + 45);
@@ -803,7 +803,7 @@ function renderEntry(i, part, toReading, q, hit) {
     <div class="box">${ttsHtml()}</div>
     ${part ? '' : tocHtml(paragraphs(src))}
     <div class="body jok pg">${bodyHtml(src, part ? 'page' : 'day')}</div>
-    ${part ? '' : `<div class="sec" style="margin-top:20px">MOJE BILJEŠKE</div>
+    ${part ? '' : `<div class="sec" style="margin-top:44px;margin-bottom:6px">Moje bilješke</div>
     <textarea id="note" placeholder="Zapišite svoje misli uz današnju duhovnu vježbu">${esc(store.get('note_' + i, ''))}</textarea>
     <button class="block done${isDone(i) ? ' primary' : ''}" data-act="done" data-i="${i}">${isDone(i) ? 'Završeno' : 'Označi kao završeno'}</button>`}
     <div class="row"><button data-go="${prev ? entryHash(prev) : '#/'}" ${prev ? '' : 'disabled'}>‹ Prethodni</button><button data-go="${next ? entryHash(next) : '#/'}" ${next ? '' : 'disabled'}>Sljedeći ›</button></div>
@@ -836,7 +836,7 @@ function nextTarget(kind, id, dayCtx) {
 function navHtml(kind, id, dayCtx) {
   const nx = nextTarget(kind, id, dayCtx);
   if (!nx) return '<button class="block" data-act="back">‹ Natrag</button>';
-  return `<div class="row"><button data-act="back">‹ Natrag</button><button class="primary" data-go="${esc(nx)}">Naprijed ›</button></div>`;
+  return `<div class="row"><button data-act="back">‹ Natrag</button><button data-go="${esc(nx)}">Naprijed ›</button></div>`;
 }
 function renderPage(kind, id, dayCtx) {
   const page = (kind === 'intro' ? INTRO : PRAYERS).find(p => p.id === id);
@@ -886,9 +886,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { sav
 /* ---------- actions ---------- */
 function shareNotes() {
   const lines = [];
-  DAYS.forEach((d, i) => { const n = (store.get('note_' + i, '') || '').trim(); if (n) lines.push(`Dan ${i + 1} – ${d.title}\n${n}`); });
+  DAYS.forEach((d, i) => { const n = (store.get('note_' + i, '') || '').trim(); if (n) lines.push(`Dan ${i + 1} - ${d.title}\n${n}`); });
   if (!lines.length) { toast('Još nema zapisanih bilješki.'); return; }
-  const text = 'Bilješke – ' + BOOK_TITLE + '\n\n' + lines.join('\n\n');
+  const text = 'Bilješke - ' + BOOK_TITLE + '\n\n' + lines.join('\n\n');
   if (navigator.share) navigator.share({title: 'Bilješke', text}).catch(() => {});
   else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('Bilješke su kopirane.'));
   else alert(text);
@@ -903,11 +903,11 @@ async function showFeasts() {
     let feast;
     if (preset) feast = s + n - 1;
     else { feast = epochOf(yr, f[0], f[1]); if (feast - (n - 1) < today) feast = epochOf(yr + 1, f[0], f[1]); }
-    return {f, feast, start: feast - (n - 1), preset, name: f[2].split(' – ')[1] || f[2]};
+    return {f, feast, start: feast - (n - 1), preset, name: f[2].split(' - ')[1] || f[2]};
   });
   let chosen = items.findIndex(x => x.preset);
   const card = (x, k) => `<button class="fcard${k === chosen ? ' sel' : ''}" data-k="${k}"><span class="fday"><b>${x.f[1]}.</b><small>${ROMAN[x.f[0] - 1]}.</small></span><span class="ftxt"><b>${esc(x.name)}</b><small>početak ${fmtDate(x.start)}</small><small>dan posvete ${fmtDate(x.feast)}</small></span></button>`;
-  const v = await dlg(`${DF}<p class="dmsg" style="text-align:center"><b>Dan posvete na blagdan</b></p><p class="muted" style="text-align:center;margin:0 0 8px">Odaberi blagdan: ${n}. dan, dan posvete, pada točno na taj datum.</p>
+  const v = await dlg(`${DF}<p class="dmsg" style="text-align:center;color:var(--primary);font-family:var(--serif);font-size:25px;line-height:1.1;margin-bottom:8px"><b>Dan posvete na blagdan</b></p><p class="muted" style="text-align:center;margin:0 0 8px">Odaberi blagdan: ${n}. dan, dan posvete, pada točno na taj datum.</p>
     <div id="fcards">${items.map(card).join('')}</div><div class="drow"><button data-v="ok" class="primary">Potvrdi</button><button data-v="cancel">Odustani</button></div>`,
     d => {
       d.querySelector('#fcards').onclick = e => {
@@ -967,7 +967,7 @@ document.addEventListener('click', e => {
       }
       break; }
     case 'share-notes': shareNotes(); break;
-    case 'reset': dlg(`${DF}<p class="dmsg">Vratiti na početak? Dosadašnji napredak bit će izbrisan (bilješke ostaju).</p><div class="drow"><button data-v="yes" class="primary">Da</button><button data-v="no">Ne</button></div>`).then(v => { if (v === 'yes') { store.del('start'); store.del('done'); renderHome(); } }); break;
+    case 'reset': dlg(`${DF}<p class="dmsg">Vratiti na početak? Dosadašnji napredak bit će izbrisan.</p><div class="drow"><button data-v="yes" class="primary">Da</button><button data-v="no">Ne</button></div>`).then(v => { if (v === 'yes') { store.del('start'); store.del('done'); renderHome(); } }); break;
     case 'tts-toggle': eng().toggle(); break;
     case 'tts-restart': eng().restart(); break;
     case 'tts-prev': curMode() === 'rec' ? REC.skip(-15) : TTS.skip(-1); break;
