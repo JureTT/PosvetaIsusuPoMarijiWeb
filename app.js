@@ -36,6 +36,8 @@ const inSeries = () => { const s = startDay(); if (s === null) return false; con
 const todayIndex = () => { const s = startDay(); if (s === null) return 0; return Math.min(Math.max(todayEpoch() - s, 0), Math.max(total() - 1, 0)); };
 const doneSet = () => new Set(store.get('done', []));
 const isDone = i => doneSet().has(i);
+const isDoneP = i => new Set(store.get('doneP', [])).has(i);
+const setDoneP = (i, v) => { const s = new Set(store.get('doneP', [])); v ? s.add(i) : s.delete(i); store.set('doneP', [...s]); };
 const setDone = (i, v) => { const s = doneSet(); v ? s.add(i) : s.delete(i); store.set('done', [...s]); };
 const doneCount = () => { const s = doneSet(); let n = 0; for (let i = 0; i < total(); i++) if (s.has(i)) n++; return n; };
 const missedDays = () => { if (!begun()) return []; const t = todayIndex(), s = doneSet(), out = []; for (let i = 0; i < t; i++) if (!s.has(i)) out.push(i); return out; };
@@ -143,6 +145,24 @@ function bodyHtml(text, mode) {
   return out;
 }
 /* what is read aloud: no notes, no markers */
+const LITANY = {
+  litanije_lauretanske: [['Sveta Marijo,', 'Kraljice mira,', 'Moli za nas.']],
+  litanije_isus: [['Isuse, sjajnost Očeva,', 'Isuse, kruno svih svetih,', 'Smiluj nam se.'], ['Od svakoga grijeha,', 'Po slavi svojoj,', 'Oslobodi nas, Isuse.']],
+  litanije_srce: [['Sine, Otkupitelju svijeta, Bože,', 'Sveto Trojstvo, jedan Bože,', 'Smiluj nam se.'], ['Srce Isusovo, u krilu Djevice Majke od Duha Svetoga sazdano,', 'Srce Isusovo, milino sviju svetih,', 'Smiluj nam se.']],
+  litanije_duh: [['Duše Sveti, po čijem su nadahnuću govorili proroci,', 'Duše Sveti, koji si poput gorućih jezika sišao nad apostole,', 'Smiluj nam se.'], ['Od svakoga grijeha,', 'Na veliki dan suda Božjega,', 'Oslobodi nas, Gospodine.'], ['Da po Tebi sveto živimo,', 'Da nas obogatiš božanskom istinom i milošću,', 'Tebe molimo, usliši nas.']]
+};
+/* litanies are printed with the invocations only; for reading aloud the people's response follows each one */
+function speakable(id, text) {
+  const rs = LITANY[id]; if (!rs) return text;
+  let out = '', active = null, count = 0;
+  for (const line of text.split('\n')) {
+    const t = line.trim();
+    if (!active) { active = rs.find(r => r[0] === t) || null; count = 0; }
+    out += line + '\n';
+    if (active) { out += active[2] + '\n'; count++; if (count % 8 === 0) out += '\n'; if (t === active[1]) active = null; }
+  }
+  return out.replace(/\s+$/, '');
+}
 function readable(text) {
   const out = [];
   paragraphs(text).forEach((p, i) => {
@@ -516,6 +536,9 @@ function dlg(html, handlers) {
   });
 }
 const DF = '<div class="flame dflame"></div>';
+function showCongrats() {
+  return dlg(`<div class="flame dflame" style="width:34px;height:46px;margin-bottom:12px"></div><p class="dmsg" style="font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.1;color:var(--primary);margin:0 0 8px">Čestitamo na posveti!</p><p class="dmsg" style="font-size:16px;margin:0 0 18px">Završili ste svih ${total()} dana.</p><button data-v="ok" class="primary">Aleluja</button>`);
+}
 const askYesNo = msg => dlg(`${DF}<p class="dmsg">${esc(msg)}</p><div class="drow"><button data-v="yes" class="primary">Da</button><button data-v="no">Ne</button></div>`).then(v => v === 'yes');
 const info = msg => dlg(`${DF}<p class="dmsg">${esc(msg)}</p><button data-v="ok">U redu</button>`);
 function toast(msg) {
@@ -797,16 +820,16 @@ function renderEntry(i, part, toReading, q, hit) {
   app().innerHTML = `
     ${bandHtml(part ? 'Dio posvete' : `Dan ${i + 1} od ${total()}${dateTxt}${isToday ? ' · danas' : ''}`, !part && i === total() - 1 ? 'Dan posvete' : title, !part && i === total() - 1)}
     <div class="top"><button data-act="back">‹ Natrag</button>${navOn() ? '' : '<button data-act="psearch" aria-label="Traži u tekstu">Traži</button>'}</div>
-    <div class="sbar" id="sbar" hidden><input type="search" id="sfield" placeholder="Traži u tekstu" autocomplete="off" autocapitalize="off"><span id="scount" class="muted"></span>
+    <div class="sbar${navOn() ? ' nonx' : ''}" id="sbar" hidden><input type="search" id="sfield" placeholder="Traži u tekstu" autocomplete="off" autocapitalize="off"><span id="scount" class="muted"></span>
       <button data-act="sprev" aria-label="Prethodni">▲</button><button data-act="snext" aria-label="Sljedeći">▼</button><button data-act="sclose" aria-label="Zatvori">✕</button></div>
     ${pbox}
     <div class="box">${ttsHtml()}</div>
     ${part ? '' : tocHtml(paragraphs(src))}
     <div class="body jok pg">${bodyHtml(src, part ? 'page' : 'day')}</div>
-    ${part ? '' : `<div class="sec" style="margin-top:44px;margin-bottom:6px">Moje bilješke</div>
-    <textarea id="note" placeholder="Zapišite svoje misli uz današnju duhovnu vježbu">${esc(store.get('note_' + i, ''))}</textarea>
-    <button class="block done${isDone(i) ? ' primary' : ''}" data-act="done" data-i="${i}">${isDone(i) ? 'Završeno' : 'Označi kao završeno'}</button>`}
-    <div class="row"><button data-go="${prev ? entryHash(prev) : '#/'}" ${prev ? '' : 'disabled'}>‹ Prethodni</button><button data-go="${next ? entryHash(next) : '#/'}" ${next ? '' : 'disabled'}>Sljedeći ›</button></div>
+    <div class="sec" style="margin-top:44px;margin-bottom:6px">Moje bilješke</div>
+    <textarea id="note" placeholder="Zapišite svoje misli uz današnju duhovnu vježbu">${esc(store.get('note_' + (part ? 'p' : '') + i, ''))}</textarea>
+    <button class="block done${(part ? isDoneP(i) : isDone(i)) ? ' primary' : ''}" data-act="done" data-i="${i}"${part ? ' data-p="1"' : ''}>${(part ? isDoneP(i) : isDone(i)) ? 'Završeno' : 'Označi kao završeno'}</button>
+    <div class="row"><button data-rep="${prev ? entryHash(prev) : '#/days'}">‹ Prethodni</button><button data-rep="${next ? entryHash(next) : '#/days'}">Sljedeći ›</button></div>
     <div class="row"><button data-go="#/">Naslovnica</button><button data-go="#/days">Svi dani</button></div>`;
   TTS.load(PAGE.key, src);
   if (PAGE.audio) REC.load(PAGE.key, PAGE.audio);
@@ -836,7 +859,7 @@ function nextTarget(kind, id, dayCtx) {
 function navHtml(kind, id, dayCtx) {
   const nx = nextTarget(kind, id, dayCtx);
   if (!nx) return '<button class="block" data-act="back">‹ Natrag</button>';
-  return `<div class="row"><button data-act="back">‹ Natrag</button><button data-go="${esc(nx)}">Naprijed ›</button></div>`;
+  return `<div class="row"><button data-act="back">‹ Natrag</button><button data-rep="${esc(nx)}">Naprijed ›</button></div>`;
 }
 function renderPage(kind, id, dayCtx) {
   const page = (kind === 'intro' ? INTRO : PRAYERS).find(p => p.id === id);
@@ -849,7 +872,7 @@ function renderPage(kind, id, dayCtx) {
     <div class="body pg${kind === 'intro' ? ' jok' : ''}">${bodyHtml(page.text, 'page')}</div>
     ${navHtml(kind, id, dayCtx)}`;
   mountNav(null);
-  TTS.load('page:' + kind + ':' + id, page.text);
+  TTS.load('page:' + kind + ':' + id, kind === 'prayer' ? speakable(id, page.text) : page.text);
   if (PAGE.audio) REC.load(PAGE.key, PAGE.audio);
   updateTtsUi();
 }
@@ -861,8 +884,8 @@ function saveScroll() {
   if (m) store.set('scroll_' + (m[1] === 'part' ? 'p' : '') + m[2], Math.round(window.scrollY));
 }
 function saveNote() {
-  const m = /^#\/day\/(\d+)/.exec(currentRoute), ta = document.getElementById('note');
-  if (m && ta) { ta.value.trim() ? store.set('note_' + m[1], ta.value) : store.del('note_' + m[1]); }
+  const m = /^#\/(day|part)\/(\d+)/.exec(currentRoute), ta = document.getElementById('note');
+  if (m && ta) { const k = 'note_' + (m[1] === 'part' ? 'p' : '') + m[2]; ta.value.trim() ? store.set(k, ta.value) : store.del(k); }
 }
 function route() {
   saveScroll(); saveNote();
@@ -925,7 +948,7 @@ function jumpTo(el) {
   if (!el) return;
   const sel = window.getSelection && window.getSelection();
   if (sel && !sel.isCollapsed) sel.removeAllRanges();
-  window.scrollTo({top: Math.max(el.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.3, 0), behavior: 'smooth'});
+  window.scrollTo({top: Math.max(el.getBoundingClientRect().top + window.scrollY - 12, 0), behavior: 'smooth'});
 }
 
 document.addEventListener('click', e => {
@@ -933,8 +956,9 @@ document.addEventListener('click', e => {
   if (fn) { jumpTo(document.querySelector('[data-note="' + fn.dataset.fn + '"]')); return; }
   const bk = e.target.closest('[data-back]');
   if (bk) { jumpTo(document.querySelector('[data-ref="' + bk.dataset.back + '"]')); return; }
-  const el = e.target.closest('[data-act],[data-go]');
+  const el = e.target.closest('[data-act],[data-go],[data-rep]');
   if (!el) return;
+  if (el.dataset.rep) { location.replace(location.pathname + location.search + el.dataset.rep); return; }
   if (el.dataset.go) { location.hash = el.dataset.go; return; }
   switch (el.dataset.act) {
     case 'back': history.length > 1 ? history.back() : (location.hash = '#/'); break;
@@ -956,15 +980,10 @@ document.addEventListener('click', e => {
     case 'snext': showHit(PS.i + 1); break;
     case 'sclose': closeSearch(); break;
     case 'done': {
-      const i = parseInt(el.dataset.i, 10), v = !isDone(i); setDone(i, v);
+      const i = parseInt(el.dataset.i, 10), isP = el.dataset.p === '1', v = !(isP ? isDoneP(i) : isDone(i)); isP ? setDoneP(i, v) : setDone(i, v);
       clearTimeout(el._t); el.classList.toggle('primary', v);
       if (v) el.textContent = 'Završeno'; else el._t = setTimeout(() => { el.textContent = 'Označi kao završeno'; }, 350);
-      if (v && i === total() - 1) {
-        const wantsRenewal = !store.get('renAsked', false) && !store.get('renOn', false);
-        store.set('renAsked', true);
-        if (wantsRenewal) askYesNo(`Čestitamo na posveti! Završili ste svih ${total()} dana. Želite li jednom godišnje dobiti podsjetnik na obnovu posvete?`).then(y => { if (y) { store.set('renOn', true); offerCalendar('renewal'); } });
-        else info(`Čestitamo na posveti! Završili ste svih ${total()} dana.`);
-      }
+      if (v && !isP && i === total() - 1) showCongrats();
       break; }
     case 'share-notes': shareNotes(); break;
     case 'reset': dlg(`${DF}<p class="dmsg">Vratiti na početak? Dosadašnji napredak bit će izbrisan.</p><div class="drow"><button data-v="yes" class="primary">Da</button><button data-v="no">Ne</button></div>`).then(v => { if (v === 'yes') { store.del('start'); store.del('done'); renderHome(); } }); break;
@@ -975,6 +994,11 @@ document.addEventListener('click', e => {
     case 'tts-speed': store.set('speed', (store.get('speed', 1) + 1) % SPEEDS.length); curMode() === 'rec' ? REC.applyRate() : (TTS.state === 'playing' ? TTS.speak(TTS.i) : TTS.notify()); break;
     case 'tts-voice': cycleSource(); break;
   }
+});
+document.addEventListener('keydown', e => {
+  if (!e.target || e.target.id !== 'sfield') return;
+  if (e.key === 'Enter') { e.preventDefault(); showHit(PS.i + 1); }
+  else if (e.key === 'Escape') closeSearch();
 });
 document.addEventListener('change', e => {
   const id = e.target && e.target.id;

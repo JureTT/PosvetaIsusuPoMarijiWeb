@@ -1,5 +1,5 @@
 /* Offline cache: opened pages and content keep working without internet. Bump VERSION when files change. */
-const VERSION = 'posveta-v14';
+const VERSION = 'posveta-v15';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'content/days.json', 'content/intro.json', 'content/prayers.json',
   'themes.js', 'icons/flame.png', 'icons/flame-bold.png', 'icons/flame-detail.png', 'icons/flame-solid.png', 'icons/flame-mid.png',

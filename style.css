@@ -230,3 +230,13 @@ dialog button.primary{background:var(--primary);color:var(--onprimary)}
 .flist{max-height:44vh}
 .fprev .fh{font-size:21px}.fprev .fs{font-size:17px}
 .dflame.flame{background:var(--primary)}
+
+/* page search: floating card as in the app */
+.sbar{position:fixed;left:12px;right:12px;top:10px;max-width:616px;margin:0 auto;z-index:40;gap:0;border:1px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:0 2px 9px rgba(0,0,0,.3);padding:2px 4px 2px 8px}
+.sbar input{border:0;background:transparent;min-height:48px;padding:0 4px;border-radius:0}
+.sbar input:focus{outline:none}
+.sbar button{background:none;border:0;color:var(--primary);font-size:18px;min-width:44px;min-height:48px;padding:0}
+.sbar #scount{min-width:44px;text-align:center;font-size:14px}
+.sbar.nonx [data-act=sclose]{display:none}
+mark.hit{background:color-mix(in srgb,var(--primary) 27%,transparent)}
+mark.hit.on{background:color-mix(in srgb,var(--primary) 67%,transparent)}
