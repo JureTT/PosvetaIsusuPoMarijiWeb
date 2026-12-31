@@ -669,8 +669,8 @@ function renderHome() {
   else if (begun()) { const i = todayIndex(); status = `Danas: dan ${i + 1} od ${n} - ${DAYS[i].title}`; startLabel = `Nastavi: dan ${i + 1}`; }
   else { status = `Posveta počinje ${fmtDate(s)}`; startLabel = 'Otvori: dan 1'; }
   const missed = missedDays(), done = doneCount();
-  const prog = s === null ? '' : flamesHtml() + `<div class="muted" style="margin-top:6px">Završeno ${done} od ${n} dana</div>` +
-    (missed.length ? `<div style="margin-top:6px;font-size:.92em">Propušteno dana: ${missed.length}. Možete nastaviti od dana ${missed[0] + 1}.</div>` : '');
+  const prog = s === null ? '' : flamesHtml() + `<div class="muted" style="margin-top:4px;font-size:calc(13px*var(--scale))">Završeno ${done} od ${n} dana</div>` +
+    (missed.length ? `<div style="margin-top:6px;font-size:calc(15px*var(--scale))">Propušteno dana: ${missed.length}. Možete nastaviti od dana ${missed[0] + 1}.</div>` : '');
   const cur = store.get('theme', 'light');
   const sw = PALETTES.map(p => `<button class="sw ${p.id === cur ? 'sel' : ''}" data-act="theme" data-id="${p.id}" aria-label="${esc(p.name)}" style="background:${p.bg};--d:${p.accent}"></button>`).join('');
   const links = (arr, kind) => arr.map(p => `<button class="link" data-go="#/page/${kind}/${esc(p.id)}">› ${esc(p.title)}</button>`).join('');
@@ -679,7 +679,7 @@ function renderHome() {
     <div class="band"><div class="band-bg"></div><div class="hflame flame"></div>
       <div class="band-text"><div class="kicker">Totus Tuus</div><h1 class="btitle">${esc(BOOK_TITLE)}</h1></div></div>
     <div class="quote">„Budite apostoli slave Marijine nasljedujući sv. Ljudevita Grigniona Montfortskog i bit ćete pobjednici u ovom boju koji nadilazi ljudske snage.“</div>
-    <div class="muted">Blaženi kardinal Alojzije Stepinac</div>
+    <div class="muted" style="font-size:calc(14px*var(--scale));margin-top:6px">Blaženi kardinal Alojzije Stepinac</div>
     ${install}
     <p style="margin:24px 0 0">${esc(status)}</p>${prog}
     <button class="primary block" data-act="start">${esc(startLabel)}</button>
@@ -1009,7 +1009,7 @@ document.addEventListener('click', e => {
     }
     case 'feasts': showFeasts(); break;
     case 'toc': { const l = document.getElementById('tocList'); l.hidden = !l.hidden; el.textContent = l.hidden ? 'Sadržaj ▾' : 'Sadržaj ▴'; break; }
-    case 'goto': { const t = document.querySelector('.body [data-p="' + el.dataset.p + '"]'); if (t) window.scrollTo({top: Math.max(t.getBoundingClientRect().top + window.scrollY - 12, 0), behavior: 'smooth'}); break; }
+    case 'goto': { let t = document.querySelector('.body [data-p="' + el.dataset.p + '"]'); const pv = t && t.previousElementSibling; if (pv && pv.classList.contains('divider')) t = pv; if (t) window.scrollTo({top: Math.max(t.getBoundingClientRect().top + window.scrollY - 12, 0), behavior: 'smooth'}); break; }
     case 'top': window.scrollTo({top: 0, behavior: 'smooth'}); break;
     case 'theme': store.set('theme', el.dataset.id); applyTheme(); renderHome(); break;
     case 'font+': store.set('scale', Math.min(scaleIndex() + 1, SCALES.length - 1)); applyTheme(); break;
