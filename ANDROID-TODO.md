@@ -17,7 +17,7 @@ Promjene napravljene na webu 31.12.2026. kojih još nema u aplikaciji 2.15:
    - dan 1: nema uvoda u snimci, ništa se ne mijenja.
 4. Nove snimke za stranice "Dio posvete": dio-dan13, dio-dan20, dio-dan27 (samo kratka verzija, tipka s jednom snimkom).
 5. Pravilo pauza kod rezanja: tišina prije teksta najviše 1 s, na kraju najviše 2 s.
-6. Rezano iz web mp3 (-c copy). Za aplikaciju iste rezove treba napraviti iz izvornih ogg datoteka.
+6. Ogg/opus verzije (za aplikaciju) su izrezane iz izvornih ogg datoteka istim rezovima i spremljene u `audio/ogg` repozitorija Posveta-snimke: dio-dan13, dio-dan20, dio-dan27 i nove dan13-kratko, dan20-kratko, dan27-kratko (opus 20 kbps mono). U aplikaciji treba samo dodati u assets/raw i dodati stranicama dijelova tipku za snimku (samo kratka verzija).
 
 ## Ranije dogovoreno, još otvoreno
 - Obojenost kursora u bilješkama, ornamenti/simboli (odluke A/B za šest simbola), pozadine po temama.
