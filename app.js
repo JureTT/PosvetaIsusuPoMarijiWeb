@@ -307,12 +307,12 @@ const TTS = {
 const AUDIO = {
   base: 'https://jurett.github.io/Posveta-snimke/audio/mp3/',
   days: 33, /* dan 34 nema snimke */
-  intro: {priprema: 'uvod_priprema', razmatranje: 'uvod_razmatranje', krunica: 'uvod_napomena_za_krunicu'}
+  intro: {priprema: 'uvod_priprema', razmatranje: 'uvod_razmatranje', krunica: 'uvod_napomena_za_krunicu'},
+  /* every recording that exists on the server (mp3), so the player knows what to offer without asking the network */
+  files: new Set('dan01 dan01-kratko dan01-zaziv-ivan dan01-zdravo-ivan dan02 dan02-kratko dan02-zaziv-vjeran dan02-zdravo-vjeran dan03 dan03-kratko dan03-zaziv-ivan dan03-zdravo-ivan dan04 dan04-kratko dan04-zaziv-vjeran dan04-zdravo-vjeran dan05 dan05-kratko dan05-zaziv-ivan dan05-zdravo-ivan dan06 dan06-kratko dan06-zaziv-vjeran dan06-zdravo-vjeran dan07 dan07-kratko dan07-zaziv-ivan dan07-zdravo-ivan dan08 dan08-kratko dan08-zaziv-vjeran dan08-zdravo-vjeran dan09 dan09-kratko dan09-zaziv-ivan dan09-zdravo-ivan dan10 dan10-kratko dan10-zaziv-vjeran dan10-zdravo-vjeran dan11 dan11-kratko dan11-zaziv-ivan dan11-zdravo-ivan dan12 dan12-kratko dan12-zaziv-vjeran dan12-zdravo-vjeran dan13 dan13-kratko dan13-litanije_duh-ivan dan13-zdravo-ivan dan14 dan14-kratko dan14-litanije_duh-vjeran dan14-zdravo-vjeran dan15 dan15-kratko dan15-litanije_duh-ivan dan15-zdravo-ivan dan16 dan16-kratko dan16-litanije_duh-vjeran dan16-zdravo-vjeran dan17 dan17-kratko dan17-litanije_duh-ivan dan17-zdravo-ivan dan18 dan18-kratko dan18-litanije_duh-vjeran dan18-zdravo-vjeran dan19 dan19-kratko dan19-litanije_duh-ivan dan19-zdravo-ivan dan20 dan20-kratko dan20-molitva_marija-vjeran dan20-zaziv-vjeran dan21 dan21-kratko dan21-litanije_lauretanske-vjeran dan21-zaziv-vjeran dan22 dan22-kratko dan22-molitva_marija-vjeran dan22-zaziv-vjeran dan23 dan23-kratko dan23-litanije_lauretanske-ivan dan23-zaziv-ivan dan24 dan24-kratko dan24-molitva_marija-vjeran dan24-zaziv-vjeran dan25 dan25-kratko dan25-litanije_lauretanske-vjeran dan25-zaziv-vjeran dan26 dan26-kratko dan26-molitva_marija-vjeran dan26-zaziv-vjeran dan27 dan27-kratko dan27-litanije_isus-ivan dan27-molitva_isus-ivan dan28 dan28-kratko dan28-litanije_srce-ivan dan28-molitva_isus-ivan dan29 dan29-kratko dan29-litanije_isus-ivan dan30 dan30-kratko dan30-litanije_srce-vjeran dan30-molitva_isus-vjeran dan31 dan31-kratko dan31-litanije_isus-ivan dan31-molitva_isus-ivan dan32 dan32-kratko dan32-litanije_srce-vjeran dan32-molitva_isus-vjeran dan33 dan33-kratko dan33-litanije_isus-vjeran dan33-molitva_isus-vjeran molitva-litanije_duh-ivan molitva-litanije_duh-vjeran molitva-litanije_isus-ivan molitva-litanije_isus-vjeran molitva-litanije_lauretanske-ivan molitva-litanije_lauretanske-vjeran molitva-litanije_srce-ivan molitva-litanije_srce-vjeran molitva-molitva_isus-ivan molitva-molitva_isus-vjeran molitva-molitva_marija-vjeran molitva-zaziv-ivan molitva-zaziv-vjeran molitva-zdravo-ivan molitva-zdravo-vjeran uvod_napomena_za_krunicu uvod_priprema uvod_razmatranje'.split(' '))
 };
-const dayAudio = i => (i >= 0 && i < AUDIO.days) ? AUDIO.base + 'dan' + String(i + 1).padStart(2, '0') + '.mp3' : null;
-const introAudio = id => AUDIO.intro[id] ? AUDIO.base + AUDIO.intro[id] + '.mp3' : null;
 const fmtTime = t => { t = Math.max(0, Math.floor(t || 0)); const m = Math.floor(t / 60), s = t % 60; return m + ':' + String(s).padStart(2, '0'); };
-let PAGE = {key: '', text: '', audio: null, title: ''};
+let PAGE = {key: '', text: '', rec: null, title: ''};
 
 const REC = {
   a: null, key: '', url: '', state: 'idle', pos: 0, pendingSeek: null, lastSave: 0,
@@ -414,7 +414,7 @@ const ICON = {
 };
 
 function ttsHtml() {
-  if (!TTS.supported() && !PAGE.audio) return '<div class="hint">Čitanje naglas nije dostupno u ovom pregledniku.</div>';
+  if (!TTS.supported() && !PAGE.rec) return '<div class="hint">Čitanje naglas nije dostupno u ovom pregledniku.</div>';
   return `<div class="tts" id="tts">
     <button class="main primary" data-act="tts-toggle" id="ttsPlay" aria-label="Čitaj naglas">${ICON.play}</button>
     <button data-act="tts-restart" aria-label="Čitaj od početka">${ICON.restart}</button>
@@ -425,26 +425,67 @@ function ttsHtml() {
   </div><div class="pbar" aria-hidden="true"><div id="pbarFill"></div></div><div class="ttsStatus" id="ttsStatus"></div>`;
 }
 
-const hasRec = () => !!PAGE.audio;
+/* ---- recordings: short / long day, readers Ivan / Vjeran for prayers, as in the app ---- */
+const pad2 = n => String(n).padStart(2, '0');
+const recHas = n => AUDIO.files.has(n);
+const recDay = i => (i >= 0 && i < AUDIO.days) ? {long: 'dan' + pad2(i + 1), short: 'dan' + pad2(i + 1) + '-kratko'} : null;
+const recIntro = id => AUDIO.intro[id] ? {long: AUDIO.intro[id]} : null;
+function recPrayer(id, day) {
+  const cand = r => { const o = []; if (day !== null && day >= 0 && day < AUDIO.days) o.push('dan' + pad2(day + 1) + '-' + id + '-' + r); o.push('molitva-' + id + '-' + r); return o; };
+  const readers = [cand('ivan'), cand('vjeran')];
+  return readers.some(c => c.some(recHas)) ? {readers} : null;
+}
+function recVariants() {
+  const r = PAGE.rec; if (!r) return [];
+  if (r.readers) {
+    const out = [];
+    r.readers.forEach((c, i) => { const f = c.find(recHas); if (f) out.push({file: f, label: i === 0 ? 'I' : 'V'}); });
+    return out;
+  }
+  const out = [];
+  if (r.short && recHas(r.short)) out.push({file: r.short, label: '1'});
+  if (r.long && recHas(r.long)) out.push({file: r.long, label: '2'});
+  return out;
+}
+function recActive() {
+  const vs = recVariants(); if (!vs.length) return null;
+  if (PAGE.rec.readers) { const want = store.get('prayerReader', 0) === 0 ? 'I' : 'V'; return vs.find(v => v.label === want) || vs[0]; }
+  const s = vs.find(v => v.label === '1'), l = vs.find(v => v.label === '2');
+  return s && (store.get('recShort', true) || !l) ? s : l;
+}
+/* points the player at the chosen recording; never while something is playing */
+function syncRec() {
+  const v = recActive();
+  if (!v) { if (REC.state !== 'playing' && REC.state !== 'loading') { REC.stop(); REC.url = ''; REC.key = ''; } return; }
+  if (REC.state === 'playing' || REC.state === 'loading') return;
+  const suffix = v.label === '1' ? ':kratko' : (v.label === 'I' || v.label === 'V') ? ':' + v.label : '';
+  REC.load(PAGE.key + suffix, AUDIO.base + v.file + '.mp3');
+}
+const hasRec = () => recVariants().length > 0;
 function curMode() {
   if (!hasRec()) return 'tts';
   if (!TTS.supported() || !TTS.voices().length) return 'rec';
   return store.get('mode', 'rec') === 'tts' ? 'tts' : 'rec';
 }
 const eng = () => curMode() === 'rec' ? REC : TTS;
-const optionCount = () => (TTS.supported() ? TTS.voices().length : 0) + (hasRec() ? 1 : 0);
+const optionCount = () => (TTS.supported() ? TTS.voices().length : 0) + recVariants().length;
 
 function cycleSource() {
-  const vs = TTS.supported() ? TTS.voices() : [];
-  const n = vs.length + (hasRec() ? 1 : 0);
+  const vs = TTS.supported() ? TTS.voices() : [], variants = recVariants();
+  const n = vs.length + variants.length;
   if (n < 2) return;
-  const cur = curMode() === 'rec' ? vs.length : TTS.vindex();   /* indeks: glasovi 0..n-1, snimka zadnja */
+  const act = recActive();
+  const cur = curMode() === 'rec' ? vs.length + Math.max(variants.findIndex(v => act && v.file === act.file), 0) : TTS.vindex();   /* glasovi 0..k-1, zatim snimke */
   const next = (cur + 1) % n;
   const e = eng();
   const wasPlaying = e.state === 'playing' || e.state === 'loading';
   e.stop();
-  if (next === vs.length && hasRec()) store.set('mode', 'rec');
-  else { store.set('mode', 'tts'); store.set('voice', TTS.vkey(vs[next])); }
+  if (next >= vs.length && variants.length) {
+    store.set('mode', 'rec');
+    const v = variants[next - vs.length];
+    if (PAGE.rec.readers) store.set('prayerReader', v.label === 'I' ? 0 : 1); else store.set('recShort', v.label === '1');
+    syncRec();
+  } else { store.set('mode', 'tts'); store.set('voice', TTS.vkey(vs[next])); }
   if (wasPlaying) eng().play(); else updateTtsUi();
 }
 
@@ -476,7 +517,7 @@ function updateTtsUi() {
   document.getElementById('ttsSpeed').textContent = TTS.rate() + '×';
   const vs = TTS.supported() ? TTS.voices() : [], vb = document.getElementById('ttsVoice');
   vb.style.display = optionCount() > 1 ? '' : 'none';
-  if (m === 'rec') { vb.innerHTML = ICON.mic; vb.setAttribute('aria-label', 'Izvor: snimka'); }
+  if (m === 'rec') { const act = recActive(); vb.innerHTML = ICON.mic + (recVariants().length > 1 && act ? `<span class="vl">${act.label}</span>` : ''); vb.setAttribute('aria-label', 'Izvor: snimka'); }
   else { vb.textContent = '♪ ' + (TTS.vindex() + 1); vb.setAttribute('aria-label', 'Izvor: računalni glas'); }
   let msg = '';
   if (m === 'rec') {
@@ -519,7 +560,6 @@ const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 const standalone = () => window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
 
 const fmtShort = e => { const d = new Date(e * 86400000); return d.getUTCDate() + '.' + (d.getUTCMonth() + 1) + '.'; };
-const pad2 = n => String(n).padStart(2, '0');
 const remTime = () => pad2(store.get('remH', 8)) + ':' + pad2(store.get('remM', 0));
 
 /* ---------- dialogs ---------- */
@@ -813,7 +853,7 @@ function renderEntry(i, part, toReading, q, hit) {
   const isToday = !part && i === todayIndex() && inSeries();
   const sd = startDay(), dateTxt = sd === null || part ? '' : ' · ' + fmtDateWd(sd + i);
   const src = part ? d.part : d.text, title = part ? d.partTitle : d.title;
-  PAGE = {key: (part ? 'part:' : 'day:') + i, text: src, audio: part ? null : dayAudio(i), title};
+  PAGE = {key: (part ? 'part:' : 'day:') + i, text: src, rec: part ? null : recDay(i), title};
   const prayers = part ? [] : (d.prayers || []).map(id => PRAYERS.find(p => p.id === id)).filter(Boolean);
   const pbox = prayers.length ? `<div class="box"><div class="muted">Molitve za danas:</div>${prayers.map(p => `<button class="link" data-go="#/page/prayer/${esc(p.id)}?day=${i}">› ${esc(p.title)}</button>`).join('')}</div>` : '';
   const prev = ENT[k - 1], next = ENT[k + 1];
@@ -832,7 +872,7 @@ function renderEntry(i, part, toReading, q, hit) {
     <div class="row"><button data-rep="${prev ? entryHash(prev) : '#/days'}">‹ Prethodni</button><button data-rep="${next ? entryHash(next) : '#/days'}">Sljedeći ›</button></div>
     <div class="row"><button data-go="#/">Naslovnica</button><button data-go="#/days">Svi dani</button></div>`;
   TTS.load(PAGE.key, src);
-  if (PAGE.audio) REC.load(PAGE.key, PAGE.audio);
+  syncRec();
   updateTtsUi();
   mountNav(() => { const b = document.getElementById('sbar'); if (b && b.hidden) openSearch('', 0); else closeSearch(); });
   if (q) { openSearch(q, hit); return; }
@@ -864,7 +904,7 @@ function navHtml(kind, id, dayCtx) {
 function renderPage(kind, id, dayCtx) {
   const page = (kind === 'intro' ? INTRO : PRAYERS).find(p => p.id === id);
   if (!page) { location.hash = '#/'; return; }
-  PAGE = {key: 'page:' + kind + ':' + id, text: page.text, audio: kind === 'intro' ? introAudio(id) : null, title: page.title};
+  PAGE = {key: 'page:' + kind + ':' + id, text: page.text, rec: kind === 'intro' ? recIntro(id) : (kind === 'prayer' ? recPrayer(id, dayCtx === undefined ? null : dayCtx) : null), title: page.title};
   app().innerHTML = `
     ${bandHtml(kind === 'intro' ? 'Uvod' : 'Molitva', page.title, false)}
     <div class="top"><button data-act="back">‹ Natrag</button></div>
@@ -873,7 +913,7 @@ function renderPage(kind, id, dayCtx) {
     ${navHtml(kind, id, dayCtx)}`;
   mountNav(null);
   TTS.load('page:' + kind + ':' + id, kind === 'prayer' ? speakable(id, page.text) : page.text);
-  if (PAGE.audio) REC.load(PAGE.key, PAGE.audio);
+  syncRec();
   updateTtsUi();
 }
 
@@ -890,7 +930,7 @@ function saveNote() {
 function route() {
   saveScroll(); saveNote();
   TTS.stop(); REC.stop(); clearMarks(); unmountNav();
-  PAGE = {key: '', text: '', audio: null, title: ''};
+  PAGE = {key: '', text: '', rec: null, title: ''};
   const h = location.hash || '#/';
   currentRoute = h;
   window.scrollTo(0, 0);

@@ -240,3 +240,7 @@ dialog button.primary{background:var(--primary);color:var(--onprimary)}
 .sbar.nonx [data-act=sclose]{display:none}
 mark.hit{background:color-mix(in srgb,var(--primary) 27%,transparent)}
 mark.hit.on{background:color-mix(in srgb,var(--primary) 67%,transparent)}
+
+.tts button .vl{font-size:13px;font-weight:700;margin-left:3px}
+#ttsVoice{display:inline-flex;align-items:center;justify-content:center}
+#ttsVoice svg{width:18px;height:18px}
